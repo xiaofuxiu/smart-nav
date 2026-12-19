@@ -481,7 +481,7 @@
                 const linkCount = sec.links.length;
                 const isCompact = linkCount > 6;
 
-                let gridCols = 'grid-cols-2 lg:grid-cols-4 gap-4';
+                let gridCols = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3';
                 let visibleLinks = sec.links;
                 let showExpandBtn = false;
 
@@ -505,7 +505,7 @@
                 if (linkCount === 0) {
                     linksHtml = `<div class="col-span-full text-center text-xs text-slate-400/60 py-4">${t('noCloudLinks')}</div>`;
                 } else {
-                    const pClass = 'p-4';
+                    const pClass = 'p-3';
                     const spaceXClass = isCompact ? 'space-x-1.5' : 'space-x-2.5';
                     const iconSizeClass = 'w-8 h-8 text-sm';
                     const imgSizeClass = 'w-8 h-8';
@@ -529,7 +529,7 @@
                             <div class="flex items-center w-full overflow-hidden">
                                 <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-50 transition-opacity ${dragMrClass} cursor-move admin-only text-[10px] shrink-0"></i>
                                 <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
-                                    ${displayIcon} <span class="${textSizeClass} font-medium truncate">${displayName}</span>
+                                    ${displayIcon} <span class="min-w-0"><span class="block text-sm font-medium truncate">${displayName}</span><span class="block text-[11px] text-slate-400 truncate">${link.desc || (displayName.includes('移动路') ? '通用版看世界面板' : displayName.toLowerCase().includes('edgetunnel') ? '另一个看世界面板' : '点开看看')}</span></span>
                                 </a>
                             </div>
                             <button type="button" onclick="deleteSectionLink(event, '${sec.id}', ${idx})" class="admin-only absolute ${btnClass} text-slate-400 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-500/20 rounded cursor-pointer shrink-0"><i class="fas fa-trash-alt"></i></button>
@@ -664,7 +664,7 @@
             let showExpandBtn = false;
             if (links.length > 9) { showExpandBtn = true; if (!isCustomLinksExpanded) visibleLinks = links.slice(0, 9); }
 
-            const pClass = 'p-4'; const spaceXClass = isCompact ? 'space-x-1.5' : 'space-x-2.5';
+            const pClass = 'p-3'; const spaceXClass = isCompact ? 'space-x-1.5' : 'space-x-2.5';
             const iconSizeClass = 'w-8 h-8 text-sm'; const imgSizeClass = 'w-8 h-8';
             const textSizeClass = 'text-base'; const prClass = isCompact ? 'pr-4' : 'pr-5'; const btnClass = isCompact ? 'right-1 text-[10px] px-1 py-0.5' : 'right-2 text-xs p-1';
 
