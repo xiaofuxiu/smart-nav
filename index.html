@@ -220,6 +220,15 @@
         // 全局云端配置中心：整合了壁纸、分类区域 和 【新增】管理员密码
         let cloudConfig = { wallpaper: "", dynamicSections: [], adminPwd: "" };
 
+
+        // 没图标的网站默认用层叠书本标志（老大定规矩）：有真图标用真图标，抓不到换书本，不用笑脸
+        const DEFAULT_BOOK_ICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpolygon%20points%3D%2732%2C5%2059%2C19%2032%2C33%205%2C19%27%20fill%3D%27%23facc15%27%2F%3E%3Cpolyline%20points%3D%277%2C31%2032%2C45%2057%2C31%27%20fill%3D%27none%27%20stroke%3D%27%23334155%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3Cpolyline%20points%3D%277%2C43%2032%2C57%2057%2C43%27%20fill%3D%27none%27%20stroke%3D%27%23334155%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E';
+        function siteIconHtml(url, imgSizeClass) {
+            let src = DEFAULT_BOOK_ICON;
+            try { if (url) src = 'https://icons.duckduckgo.com/ip3/' + new URL(url).hostname + '.ico'; } catch(e) {}
+            return `<img src="${src}" draggable="false" onerror="this.onerror=null;this.src='${DEFAULT_BOOK_ICON}'" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`;
+        }
+
         let dragType = null; 
         let dragSecId = null; 
         let dragLinkIdx = null;
@@ -518,8 +527,7 @@
 
                     visibleLinks.forEach((link, idx) => {
                         const displayName = getLocalizedLinkName(link.name, link.url);
-                        let displayIcon = `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0">${displayName.charAt(0).toUpperCase()}</div>`;
-                        try { if(link.url) displayIcon = `<img src="https://unavatar.io/duckduckgo/${new URL(link.url).hostname}" draggable="false" onerror="this.style.display='none'" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`; } catch(e){}
+                        let displayIcon = siteIconHtml(link.url, imgSizeClass);
 
                         linksHtml += `
                         <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all"
@@ -672,8 +680,7 @@
 
             visibleLinks.forEach((item, index) => {
                 const displayName = getLocalizedLinkName(item.name, item.url);
-                let displayIcon = `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0">${displayName.charAt(0).toUpperCase()}</div>`;
-                try { if(item.url) displayIcon = `<img src="https://unavatar.io/duckduckgo/${new URL(item.url).hostname}" draggable="false" onerror="this.style.display='none'" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`; } catch(err){}
+                let displayIcon = siteIconHtml(item.url, imgSizeClass);
                 
                 container.innerHTML += `
                     <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all">
