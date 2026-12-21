@@ -117,14 +117,7 @@
                 </div>
             </div>
             
-            <!-- 【新增】修改管理员密码区域 (仅管理员可见) -->
-            <div class="admin-only space-y-1.5 px-1 border-t border-slate-800 pt-3 mt-1">
-                <label class="text-[11px] text-slate-400 font-bold" data-i18n="pwdTitle">修改管理员密码 (全站同步)</label>
-                <div class="flex gap-1.5">
-                    <input type="password" id="custom-pwd-input" data-i18n-placeholder="pwdInputPlace" placeholder="输入新密码" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                    <button onclick="updateAdminPwd()" class="bg-emerald-600 text-white px-2 py-1 rounded-lg text-xs hover:bg-emerald-500 cursor-pointer shrink-0" data-i18n="saveBtn">保存</button>
-                </div>
-            </div>
+            <!-- 管理员密码存在小云朵保险柜，页面里不改 -->
 
             <div class="admin-only border-t border-slate-800 pt-2 mt-2">
                 <button onclick="logoutAdmin()" class="w-full py-1.5 rounded-lg bg-red-950/40 border border-red-900/40 text-red-400 text-[11px] text-center hover:bg-red-900/40 transition-colors cursor-pointer" data-i18n="logoutBtn">退出后台管理</button>
@@ -218,7 +211,7 @@
         let currentEngineKey = 'google';
         
         // 全局云端配置中心：整合了壁纸、分类区域 和 【新增】管理员密码
-        let cloudConfig = { wallpaper: "", dynamicSections: [], adminPwd: "" };
+        let cloudConfig = { wallpaper: "", dynamicSections: [] };
 
 
         // 没图标的网站默认用层叠书本标志（老大定规矩）：有真图标用真图标，抓不到换书本，不用笑脸
@@ -299,39 +292,26 @@
             else { document.body.classList.remove('is-admin'); document.getElementById('admin-badge').classList.add('hidden'); }
         }
         
-        function triggerAdminLogin() {
+        function adminHeaders() {
+            return { 'Content-Type': 'application/json', 'x-admin-pwd': localStorage.getItem('nav_admin_pwd') || '' };
+        }
+        async function triggerAdminLogin() {
             if (localStorage.getItem('nav_admin_auth') === 'true') { alert(currentLang === 'zh' ? "提示：您已处于后台管理模式。" : "Notice: You are already in admin mode."); return; }
             const pwd = prompt(t('pwdPrompt'));
-            if (pwd === null) return;
-            
-            // 【关键】：校验密码时优先使用云端配置，如果没有则使用初始密码 admin888
-            const currentValidPwd = cloudConfig.adminPwd || "admin888";
-            
-            if (pwd === currentValidPwd) { 
-                localStorage.setItem('nav_admin_auth', 'true'); alert(t('pwdSuccess')); checkAdminSession(); 
-            } 
-            else { alert(t('pwdFail')); }
+            if (pwd === null || pwd === '') return;
+            try {
+                const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-pwd': pwd }, body: JSON.stringify({ __verify: true }) });
+                if (res.ok) {
+                    localStorage.setItem('nav_admin_auth', 'true');
+                    localStorage.setItem('nav_admin_pwd', pwd);
+                    alert(t('pwdSuccess')); checkAdminSession();
+                } else { alert(t('pwdFail')); }
+            } catch (e) { alert(t('pwdFail')); }
         }
         
         function logoutAdmin() {
-            localStorage.removeItem('nav_admin_auth'); alert(t('logoutMsg'));
+            localStorage.removeItem('nav_admin_auth'); localStorage.removeItem('nav_admin_pwd'); alert(t('logoutMsg'));
             isCustomLinksExpanded = false; expandedDynamicSections = {}; checkAdminSession(); document.getElementById('theme-panel').classList.add('hidden');
-        }
-
-        // 【新增】：修改并同步管理员密码
-        async function updateAdminPwd() {
-            const newPwd = document.getElementById('custom-pwd-input').value.trim();
-            if (!newPwd) return;
-            cloudConfig.adminPwd = newPwd;
-            document.getElementById('custom-pwd-input').value = '';
-            document.getElementById('theme-panel').classList.add('hidden');
-            
-            try { 
-                await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cloudConfig) }); 
-                alert(t('pwdUpdateSuccess'));
-            } catch (e) { 
-                console.error("云端密码同步失败", e); 
-            }
         }
 
         // --- 2. 拖拽核心控制逻辑 ---
@@ -395,7 +375,7 @@
             saveDynamicSections(secs);
         }
 
-        // --- 3. 云端调度器 (新增 adminPwd 同步) ---
+        // --- 3. 云端调度器 ---
         async function initCloudData() {
             const savedTheme = localStorage.getItem('nav_theme_mode') || 'theme-dark';
             document.body.classList.remove('theme-light', 'theme-dark'); document.body.classList.add(savedTheme);
@@ -413,7 +393,6 @@
                             else { savedBg = configData.wallpaper; localStorage.setItem('nav_custom_wallpaper', savedBg); document.body.classList.remove('bg-cleared'); }
                         }
                         if (configData.dynamicSections) { cloudConfig.dynamicSections = configData.dynamicSections; localStorage.setItem('nav_dynamic_sections', JSON.stringify(cloudConfig.dynamicSections)); }
-                        if (configData.adminPwd) { cloudConfig.adminPwd = configData.adminPwd; }
                     }
                 }
             } catch (e) {}
@@ -425,7 +404,7 @@
 
         async function updateCloudConfig(key, value) {
             cloudConfig[key] = value;
-            try { await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cloudConfig) }); } catch (e) { }
+            try { await fetch('/api/config', { method: 'POST', headers: adminHeaders(), body: JSON.stringify(cloudConfig) }); } catch (e) { }
         }
 
         function toggleThemeMenu(e) { e.stopPropagation(); document.getElementById('theme-panel').classList.toggle('hidden'); }
@@ -649,7 +628,7 @@
             } else if(currentModalTarget === 'friend') {
                 let links = JSON.parse(localStorage.getItem('nav_friend_links') || '[]'); links.push({ name, url }); localStorage.setItem('nav_friend_links', JSON.stringify(links)); loadFriendLinks();
             } else {
-                try { const res = await fetch('/api/links'); let links = res.ok ? await res.json() : JSON.parse(localStorage.getItem('nav_custom_links') || '[]'); links.push({ name, url }); await fetch('/api/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(links) }); localStorage.setItem('nav_custom_links', JSON.stringify(links)); loadCustomLinks(); } 
+                try { const res = await fetch('/api/links'); let links = res.ok ? await res.json() : JSON.parse(localStorage.getItem('nav_custom_links') || '[]'); links.push({ name, url }); await fetch('/api/links', { method: 'POST', headers: adminHeaders(), body: JSON.stringify(links) }); localStorage.setItem('nav_custom_links', JSON.stringify(links)); loadCustomLinks(); } 
                 catch (error) { const links = JSON.parse(localStorage.getItem('nav_custom_links') || '[]'); links.push({ name, url }); localStorage.setItem('nav_custom_links', JSON.stringify(links)); loadCustomLinks(); }
             } toggleModal(false);
         }
@@ -700,7 +679,7 @@
         }
 
         function toggleExpandCustomLinks() { isCustomLinksExpanded = !isCustomLinksExpanded; loadCustomLinks(); }
-        async function deleteCustomLink(e, index) { e.preventDefault(); e.stopPropagation(); if(!confirm(t('delConfirm'))) return; try { const res = await fetch('/api/links'); let links = res.ok ? await res.json() : JSON.parse(localStorage.getItem('nav_custom_links') || '[]'); links.splice(index, 1); await fetch('/api/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(links) }); localStorage.setItem('nav_custom_links', JSON.stringify(links)); if(links.length <= 9) isCustomLinksExpanded = false; loadCustomLinks(); } catch(error) { const links = JSON.parse(localStorage.getItem('nav_custom_links') || '[]'); links.splice(index, 1); localStorage.setItem('nav_custom_links', JSON.stringify(links)); if(links.length <= 9) isCustomLinksExpanded = false; loadCustomLinks(); } }
+        async function deleteCustomLink(e, index) { e.preventDefault(); e.stopPropagation(); if(!confirm(t('delConfirm'))) return; try { const res = await fetch('/api/links'); let links = res.ok ? await res.json() : JSON.parse(localStorage.getItem('nav_custom_links') || '[]'); links.splice(index, 1); await fetch('/api/links', { method: 'POST', headers: adminHeaders(), body: JSON.stringify(links) }); localStorage.setItem('nav_custom_links', JSON.stringify(links)); if(links.length <= 9) isCustomLinksExpanded = false; loadCustomLinks(); } catch(error) { const links = JSON.parse(localStorage.getItem('nav_custom_links') || '[]'); links.splice(index, 1); localStorage.setItem('nav_custom_links', JSON.stringify(links)); if(links.length <= 9) isCustomLinksExpanded = false; loadCustomLinks(); } }
 
         function loadFriendLinks() {
             const container = document.getElementById('friend-links-container'); if(!container) return; let linksStr = localStorage.getItem('nav_friend_links'); let links = linksStr ? JSON.parse(linksStr) : []; container.innerHTML = '';
